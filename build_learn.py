@@ -3,7 +3,9 @@
 
 Markdown subset: front matter (title), :::message blocks, ##/### headings,
 dialogue lines "**名前**：本文", "- " / "1. " lists, "> " quotes, tables,
-paragraphs, inline **bold**. "### コラム ..." sections render as a box.
+paragraphs, inline **bold**. "### コラム ..." and "### 確認 ..." sections render as a box
+(the box runs to the next heading or the end of the chapter, so a 確認 box of names and
+numbers goes last in a chapter).
 Numbered sections ("## 1.2　...") get an id so the chapter-end check can link back.
 
 Chapter-end checks live in content/checks/NN.json (same question format as
@@ -19,6 +21,7 @@ TEMPLATE = ROOT / "learn-template.html"
 OUT = ROOT / "learn.html"
 
 SPEAKERS = {"ずんだもん": "z", "めたん": "m", "四国めたん": "m"}
+BOXES = ("コラム", "確認")  # "### <box> title" renders as a boxed section with that tag
 NAME = {"z": "ずんだもん", "m": "四国めたん"}
 
 def esc(s):
@@ -76,9 +79,10 @@ def convert(md):
         if h:
             level = len(h.group(1)); text = h.group(2).strip()
             close_column()
-            if level == 3 and text.startswith("コラム"):
+            box = next((b for b in BOXES if level == 3 and text.startswith(b)), None)
+            if box:
                 column_open = True
-                out.append(f"<div class=\"column\"><div class=\"column-title\"><span class=\"tag tag-blue\">コラム</span><span>{inline(text[len('コラム'):].strip(' 　'))}</span></div>")
+                out.append(f"<div class=\"column\"><div class=\"column-title\"><span class=\"tag tag-blue\">{box}</span><span>{inline(text[len(box):].strip(' 　'))}</span></div>")
             else:
                 sec = re.match(r"^(\d+\.\d+)\s", text)
                 attr = f' id="sec-{sec.group(1).replace(".", "-")}"' if sec and level == 2 else ""
